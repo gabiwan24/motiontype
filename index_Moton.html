@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MOTION SVG Maske — Direkt auf Hintergrund</title>
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
+      height: 100%;
+    }
+    body {
+      margin: 0;
+      display: grid;
+      place-items: center;
+      /* Dies ist jetzt der einzige Hintergrund */
+      background: #111;
+    }
+    
+    /* Der .frame wurde entfernt. Die SVG wird nun direkt gestylt. */
+    svg {
+      /* Diese Regeln waren vorher im .frame und sorgen für die responsive Größe */
+      width: min(90vw, calc(90vh * 16 / 9));
+      aspect-ratio: 16 / 9;
+      
+      display: block;
+      overflow: visible; 
+    }
+
+    .letter-group {
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" fill="white">
+    <g id="Layer_1">
+
+      <g class="letter-group">
+        <rect x="17.31" y="269.69" width="340" height="510" fill="transparent" />
+        <polygon class="visual-shape" points="300.32 269.69 243.33 269.69 131.29 269.69 58.77 269.69 17.31 269.69 17.31 779.69 131.29 779.69 131.29 661.05 187.31 779.69 243.33 661.05 243.33 779.69 357.31 779.69 357.31 269.69 300.32 269.69"/>
+      </g>
+      
+      <g class="letter-group">
+        <rect x="373.25" y="269.69" width="340.9" height="510" fill="transparent" />
+        <polygon class="visual-shape" points="600.18 269.69 600.18 269.69 487.23 269.69 486.2 269.69 373.25 269.69 373.25 779.69 486.2 779.69 487.23 779.69 600.18 779.69 600.18 779.69 714.15 779.69 714.15 269.69 600.18 269.69"/>
+      </g>
+
+      <g class="letter-group">
+        <rect x="727.28" y="269.69" width="340.13" height="510" fill="transparent" />
+        <polygon class="visual-shape" points="1067.41 269.69 954.46 269.69 953.43 269.69 841.26 269.69 840.48 269.69 727.28 269.69 727.28 658.91 840.48 658.91 840.48 779.69 954.46 779.69 954.46 658.91 1067.41 658.91 1067.41 269.69"/>
+      </g>
+      
+      <g class="letter-group">
+        <rect x="1080.02" y="269.69" width="113.98" height="510" fill="transparent" />
+        <rect class="visual-shape" x="1080.02" y="269.69" width="113.98" height="510"/>
+      </g>
+
+      <g class="letter-group">
+        <rect x="1207.95" y="269.69" width="340.9" height="510" fill="transparent" />
+        <polygon class="visual-shape" points="1434.87 269.69 1434.87 269.69 1321.92 269.69 1320.9 269.69 1207.95 269.69 1207.95 779.69 1320.9 779.69 1321.92 779.69 1434.87 779.69 1434.87 779.69 1548.85 779.69 1548.85 269.69 1434.87 269.69"/>
+      </g>
+
+      <g class="letter-group">
+        <rect x="1562.69" y="269.69" width="340" height="510" fill="transparent" />
+        <polygon class="visual-shape" points="1788.72 269.69 1788.72 391.22 1676.67 270.22 1676.67 269.69 1676.17 269.69 1562.69 269.69 1562.69 779.69 1615.54 779.69 1676.67 779.69 1788.72 779.69 1870.92 779.69 1902.69 779.69 1902.69 269.69 1788.72 269.69"/>
+      </g>
+    </g>
+  </svg>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const letterGroups = gsap.utils.toArray(".letter-group");
+      let activeGroup = null;
+
+      letterGroups.forEach(group => {
+        const groupBox = group.getBBox();
+        group.centerX = groupBox.x + groupBox.width / 2;
+        group.originalWidth = groupBox.width;
+        group.visualShape = group.querySelector('.visual-shape');
+      });
+
+      function animateState(targetGroup) {
+        if (!targetGroup) {
+          letterGroups.forEach(group => {
+            gsap.to(group.visualShape, { scaleX: 1, duration: 0.8, ease: "power3.inOut" });
+            gsap.to(group, { x: 0, duration: 0.8, ease: "power3.inOut" });
+          });
+          activeGroup = null;
+          return;
+        }
+
+        const expansionWidth = targetGroup.originalWidth;
+
+        letterGroups.forEach(group => {
+          let moveDistance = 0;
+          if (group !== targetGroup) {
+            moveDistance = expansionWidth / 2;
+            if (group.centerX < targetGroup.centerX) {
+              moveDistance = -moveDistance;
+            }
+          }
+          
+          gsap.to(group, {
+            x: moveDistance,
+            duration: 0.6,
+            ease: "power3.out",
+            overwrite: 'auto'
+          });
+
+          gsap.to(group.visualShape, {
+            scaleX: (group === targetGroup) ? 2 : 1,
+            transformOrigin: "center center",
+            duration: (group === targetGroup) ? 0.4 : 0.8,
+            ease: (group === targetGroup) ? "back.out(1.4)" : "power3.inOut",
+            overwrite: 'auto'
+          });
+        });
+        
+        activeGroup = targetGroup;
+      }
+      
+      const layer = document.getElementById('Layer_1');
+      
+      layer.addEventListener('mouseover', (event) => {
+        const targetGroup = event.target.closest('.letter-group');
+        
+        if (targetGroup && targetGroup !== activeGroup) {
+          animateState(targetGroup);
+        }
+      });
+
+      layer.addEventListener('mouseleave', () => {
+        animateState(null);
+      });
+    });
+  </script>
+</body>
+</html>
